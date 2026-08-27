@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دعوت‌نامه</title>
+    <style>
+        /* General body styling */
+        body, html { 
+            margin: 0; padding: 0; height: 100vh; overflow: hidden; 
+            font-family: 'Tahoma', 'Vazirmatn', sans-serif; background: #050505;
+        }
+
+        /* --- Intro Screen (Interaction Check & Suspense) --- */
+        #intro-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 100;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            color: #fff; transition: opacity 1s ease, visibility 1s;
+        }
+        
+        #intro-screen h2 {
+            color: #d9d9d9; margin-bottom: 10px; font-size: 26px; font-weight: normal;
+        }
+
+        #intro-screen p {
+            color: #777; margin-bottom: 40px; font-size: 14px;
+        }
+
+        #intro-btn {
+            padding: 15px 40px; font-size: 18px; font-family: inherit; font-weight: bold;
+            background: transparent; border: 2px solid #555; color: #ccc;
+            cursor: pointer; border-radius: 5px; transition: all 0.3s ease;
+        }
+        
+        #intro-btn:hover {
+            background: #222; border-color: #8b0000; color: #fff;
+            box-shadow: 0 0 20px rgba(139, 0, 0, 0.5); transform: scale(1.05);
+        }
+
+        /* Background video settings */
+        #bg-video {
+            position: absolute; top: 50%; left: 50%; min-width: 100%; min-height: 100%;
+            width: auto; height: auto; transform: translate(-50%, -50%);
+            object-fit: cover; z-index: 0;
+            filter: blur(12px) brightness(0.25); transition: all 2s ease-in-out;
+        }
+
+        /* Overlay for contrast */
+        .overlay { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+            background: radial-gradient(circle, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.8) 100%); 
+            z-index: 1; pointer-events: none; 
+        }
+
+        /* The Interactive Hotspot (Glowing Marker on the flag) - Initially hidden */
+        .hotspot {
+            position: absolute; top: 40%; left: 35%; 
+            width: 40px; height: 40px; 
+            background: radial-gradient(circle, #ff4d4d, #8b0000);
+            border-radius: 50%; z-index: 15; cursor: pointer;
+            box-shadow: 0 0 20px #ff0000;
+            animation: pulse-hotspot 1.5s infinite;
+            display: none; /* Hidden until intro screen is passed */
+            justify-content: center; align-items: center;
+            transition: all 0.5s ease;
+        }
+        
+        .hotspot::after {
+            content: "اشاره کنید";
+            position: absolute; top: 50px; color: #fff; font-size: 14px;
+            white-space: nowrap; text-shadow: 0 0 5px #000;
+            animation: bounce-text 2s infinite;
+        }
+        .hotspot.hidden { opacity: 0; transform: scale(0); pointer-events: none; }
+
+        @keyframes pulse-hotspot { 
+            0% { transform: scale(0.9); box-shadow: 0 0 10px rgba(255,0,0,0.5); } 
+            50% { transform: scale(1.2); box-shadow: 0 0 40px rgba(255,0,0,1); } 
+            100% { transform: scale(0.9); box-shadow: 0 0 10px rgba(255,0,0,0.5); } 
+        }
+        @keyframes bounce-text {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        /* --- 3D Postcard Container --- */
+        .scene {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 450px; height: 600px;
+            perspective: 1500px;
+            z-index: 20; pointer-events: none;
+        }
+
+        /* The Postcard Object */
+        .postcard {
+            width: 100%; height: 100%; position: relative;
+            transform-style: preserve-3d;
+            transform: translateZ(-1000px) rotateY(180deg);
+            opacity: 0;
+            transition: transform 1.5s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 1.5s ease;
+        }
+
+        .scene.show-card .postcard {
+            transform: translateZ(0) rotateY(0deg); opacity: 1; pointer-events: auto;
+        }
+
+        /* Shared face styling */
+        .card-face {
+            position: absolute; width: 100%; height: 100%;
+            backface-visibility: hidden; border-radius: 12px;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.8), inset 0 0 20px rgba(255, 255, 255, 0.05);
+            background: rgba(15, 15, 15, 0.6);
+            backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(139, 0, 0, 0.4);
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            background: radial-gradient(circle, #2a0000, #000);
+            border: 2px solid #8b0000;
+        }
+        
+        .emblem {
+            width: 120px; height: 120px;
+            background: url('data:image/svg+xml;utf8,<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="45" stroke="gold" stroke-width="2" fill="none"/><text x="50" y="55" font-family="Tahoma" font-size="16" fill="gold" text-anchor="middle">دعوتنامه</text></svg>') no-repeat center center;
+            animation: pulse-hotspot 3s infinite;
+        }
+
+        .card-front {
+            padding: 50px 40px; box-sizing: border-box; text-align: center;
+            color: #fdfbf7; box-shadow: 0 0 40px rgba(139, 0, 0, 0.5);
+        }
+
+        .card-front h1 { 
+            color: #ffd700; font-size: 34px; margin-bottom: 25px; 
+            border-bottom: 2px solid #8b0000; padding-bottom: 15px; 
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+        .card-front p { font-size: 20px; line-height: 2.4; font-weight: bold; color: #e0e0e0; }
+        .card-front .highlight { 
+            display: block; margin-top: 45px; font-size: 24px; color: #ff4d4d; 
+            text-shadow: 0 0 15px rgba(255, 0, 0, 0.6); font-weight: 900;
+        }
+
+        .video-playing { filter: blur(0px) brightness(0.6) !important; }
+
+        @media (max-width: 600px) {
+            .scene { width: 90vw; height: 80vh; }
+            .card-front h1 { font-size: 28px; }
+            .card-front p { font-size: 16px; line-height: 2; }
+            .card-front .highlight { font-size: 19px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Intro Screen to get Audio Permission -->
+    <div id="intro-screen">
+        <h2>بسم الله الرحمن الرحیم</h2>
+        <p>(برای تجربه‌ی بهتر، لطفاً با صدا وارد شوید)</p>
+        <button id="intro-btn" onclick="enterExperience()">مشاهده دعوت‌نامه</button>
+    </div>
+
+    <!-- Background video -->
+    <video id="bg-video" loop playsinline muted>
+        <!-- The video file must be named myclip.mp4 -->
+        <source src="myclip.mp4" type="video/mp4">
+    </video>
+    
+    <!-- Epic audio file -->
+    <audio id="epic-audio">
+        <!-- The audio file must be named myvoice.mp3 -->
+        <source src="myvoice.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="overlay"></div>
+
+    <!-- The interactive hotspot on the flag -->
+    <div class="hotspot" id="video-hotspot" onclick="openCard()"></div>
+
+    <!-- 3D Postcard Scene -->
+    <div class="scene" id="postcard-scene">
+        <div class="postcard" id="epic-postcard">
+            <div class="card-face card-back">
+                <div class="emblem"></div>
+            </div>
+            <div class="card-face card-front">
+                <h1>بسم رب النور</h1>
+                <p>عرصه، عرصه حضور ماست.<br>اگر تا دیروز درنگ جایز بود، امروز فرصت جهاد فراهم شده است.</p>
+                <span class="highlight">شما دعوتید به جهادی مهیا و بزرگ.</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isOpened = false;
+
+        // Function called when the user clicks the initial "Enter" button
+        function enterExperience() {
+            // Hide intro screen
+            const intro = document.getElementById('intro-screen');
+            intro.style.opacity = '0';
+            setTimeout(() => {
+                intro.style.visibility = 'hidden';
+            }, 1000);
+
+            // Show hotspot marker
+            const hotspot = document.getElementById('video-hotspot');
+            hotspot.style.display = 'flex';
+
+            // Start playing the background video (blurred)
+            const video = document.getElementById('bg-video');
+            video.play().catch(e => console.log("Video error:", e));
+        }
+
+        // Function called when the user clicks the hotspot
+        function openCard() {
+            if (isOpened) return; 
+            isOpened = true;
+
+            // Hide the hotspot marker
+            document.getElementById('video-hotspot').classList.add('hidden');
+
+            // Unblur video
+            const video = document.getElementById('bg-video');
+            video.classList.add('video-playing');
+
+            // Play epic audio
+            const audio = document.getElementById('epic-audio');
+            audio.play().catch(error => console.log("Audio play error:", error));
+
+            // Reveal and animate the 3D Postcard
+            const scene = document.getElementById('postcard-scene');
+            scene.classList.add('show-card');
+        }
+
+        // Add Interactive Tilt (Parallax) Effect to the card
+        const postcard = document.getElementById('epic-postcard');
+        const scene = document.getElementById('postcard-scene');
+
+        scene.addEventListener('mousemove', (e) => {
+            if (!isOpened) return; 
+            const rect = scene.getBoundingClientRect();
+            const x = e.clientX - rect.left - rect.width / 2;
+            const y = e.clientY - rect.top - rect.height / 2;
+            const rotateX = -(y / rect.height) * 20;
+            const rotateY = (x / rect.width) * 20;
+            postcard.style.transform = `translateZ(0) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+            postcard.style.transition = 'none'; 
+        });
+
+        scene.addEventListener('mouseleave', () => {
+            if (!isOpened) return;
+            postcard.style.transition = 'transform 0.5s ease'; 
+            postcard.style.transform = `translateZ(0) rotateX(0deg) rotateY(0deg)`;
+        });
+    </script>
+</body>
+</html>
